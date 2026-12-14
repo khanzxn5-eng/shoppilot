@@ -44,6 +44,7 @@ li{padding:10px;border-bottom:1px solid #eee}
 </section>
 </main>
 
+
 <script>
 let products = JSON.parse(
   localStorage.getItem("shoppilot_products") || "[]"
@@ -60,10 +61,30 @@ function displayProducts() {
   const list = document.getElementById("list");
   list.innerHTML = "";
 
-  products.forEach(function(product) {
+  products.forEach(function(product, index) {
     const li = document.createElement("li");
-    li.textContent = product.name + " — " +
-      product.price + " SAR";
+
+    const info = document.createElement("span");
+    info.textContent =
+      product.name + " — " + product.price + " SAR ";
+
+    const edit = document.createElement("button");
+    edit.textContent = "Edit";
+    edit.onclick = function() {
+      editProduct(index);
+    };
+
+    const remove = document.createElement("button");
+    remove.textContent = "Delete";
+    remove.style.background = "#d93025";
+    remove.style.marginLeft = "6px";
+    remove.onclick = function() {
+      deleteProduct(index);
+    };
+
+    li.appendChild(info);
+    li.appendChild(edit);
+    li.appendChild(remove);
     list.appendChild(li);
   });
 
@@ -76,22 +97,59 @@ function addProduct() {
   const price = Number(document.getElementById("price").value);
 
   if (!name || !Number.isFinite(price) || price <= 0) {
-    alert("Enter a valid product name and price");
+    alert("Enter valid product details");
     return;
   }
 
-  products.push({
-    name: name,
-    price: price
-  });
-
+  products.push({name, price});
   saveProducts();
   displayProducts();
 
   document.getElementById("name").value = "";
   document.getElementById("price").value = "";
 
-  alert("Product saved successfully!");
+  alert("Product added!");
+}
+
+function editProduct(index) {
+  const newName = prompt(
+    "Enter new product name:",
+    products[index].name
+  );
+
+  if (newName === null) return;
+
+  const name = newName.trim();
+  if (!name) {
+    alert("Product name cannot be empty");
+    return;
+  }
+
+  const newPrice = prompt(
+    "Enter new price in SAR:",
+    products[index].price
+  );
+
+  if (newPrice === null) return;
+
+  const price = Number(newPrice);
+
+  if (!Number.isFinite(price) || price <= 0) {
+    alert("Enter a valid price");
+    return;
+  }
+
+  products[index] = {name, price};
+  saveProducts();
+  displayProducts();
+}
+
+function deleteProduct(index) {
+  if (!confirm("Delete this product?")) return;
+
+  products.splice(index, 1);
+  saveProducts();
+  displayProducts();
 }
 
 displayProducts();
