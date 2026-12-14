@@ -43,23 +43,58 @@ li{padding:10px;border-bottom:1px solid #eee}
 <ul id="list"></ul>
 </section>
 </main>
+
 <script>
-let count=0;
-function addProduct(){
- const name=document.getElementById('name').value.trim();
- const price=document.getElementById('price').value;
- if(!name || !price || Number(price)<=0){
- alert('Enter a product name and valid price');
- return;
- }
- const li=document.createElement('li');
- li.textContent=name+' — '+price+' SAR';
- document.getElementById('list').appendChild(li);
- count++;
- document.getElementById('products').textContent=count;
- document.getElementById('name').value='';
- document.getElementById('price').value='';
+let products = JSON.parse(
+  localStorage.getItem("shoppilot_products") || "[]"
+);
+
+function saveProducts() {
+  localStorage.setItem(
+    "shoppilot_products",
+    JSON.stringify(products)
+  );
 }
+
+function displayProducts() {
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+
+  products.forEach(function(product) {
+    const li = document.createElement("li");
+    li.textContent = product.name + " — " +
+      product.price + " SAR";
+    list.appendChild(li);
+  });
+
+  document.getElementById("products").textContent =
+    products.length;
+}
+
+function addProduct() {
+  const name = document.getElementById("name").value.trim();
+  const price = Number(document.getElementById("price").value);
+
+  if (!name || !Number.isFinite(price) || price <= 0) {
+    alert("Enter a valid product name and price");
+    return;
+  }
+
+  products.push({
+    name: name,
+    price: price
+  });
+
+  saveProducts();
+  displayProducts();
+
+  document.getElementById("name").value = "";
+  document.getElementById("price").value = "";
+
+  alert("Product saved successfully!");
+}
+
+displayProducts();
 </script>
 </body>
 </html>
