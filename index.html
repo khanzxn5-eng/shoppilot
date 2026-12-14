@@ -4,21 +4,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ShopPilot Dashboard</title>
+<title>ShopPilot - Ecommerce Management</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f6fa;color:#182235;font-family:Arial,sans-serif}
 header{background:#172b4d;color:white;padding:22px}
 header h1{margin:0}
-main{padding:20px;max-width:900px;margin:auto}
-.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-.card{background:white;padding:20px;border-radius:12px;box-shadow:0 2px 8px #0001}
-.card p{color:#667085;margin-bottom:8px}
-.number{font-size:28px;font-weight:bold}
-button{background:#2457d6;color:white;border:0;padding:12px 18px;border-radius:8px;font-size:15px}
-input{padding:12px;border:1px solid #ccc;border-radius:8px;width:100%;margin:8px 0}
-section{background:white;padding:20px;border-radius:12px;margin-top:20px}
-li{padding:10px;border-bottom:1px solid #eee}
+main{padding:18px;max-width:950px;margin:auto}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card,section{background:white;padding:17px;border-radius:12px;margin-bottom:16px}
+.card p{color:#667085}
+.number{font-size:26px;font-weight:bold}
+input,select{width:100%;padding:12px;margin:7px 0;border:1px solid #ccd2dc;border-radius:8px;background:white}
+button{background:#2457d6;color:white;border:0;padding:10px 14px;border-radius:7px;margin:4px;cursor:pointer}
+.delete{background:#d93025}
+.secondary{background:#667085}
+li{padding:12px 4px;border-bottom:1px solid #eee;overflow-wrap:anywhere}
+.small{font-size:13px;color:#667085}
+h2{margin-top:25px}
 </style>
 </head>
 <body>
@@ -26,133 +29,273 @@ li{padding:10px;border-bottom:1px solid #eee}
 <h1>ShopPilot 🚀</h1>
 <p>Ecommerce Management Dashboard</p>
 </header>
+
 <main>
 <h2>Dashboard Overview</h2>
 <div class="cards">
-<div class="card"><p>Products</p><div class="number" id="products">0</div></div>
-<div class="card"><p>Orders</p><div class="number">0</div></div>
-<div class="card"><p>Customers</p><div class="number">0</div></div>
-<div class="card"><p>Revenue</p><div class="number">0 SAR</div></div>
+<div class="card"><p>Products</p><div class="number" id="productsCount">0</div></div>
+<div class="card"><p>Total Orders</p><div class="number" id="ordersCount">0</div></div>
+<div class="card"><p>Paid Orders</p><div class="number" id="paidCount">0</div></div>
+<div class="card"><p>Paid Revenue</p><div class="number" id="revenue">0 SAR</div></div>
 </div>
-<section>
-<h3>Add New Product</h3>
-<input id="name" placeholder="Product name">
-<input id="price" type="number" placeholder="Price in SAR">
-<button onclick="addProduct()">Add Product</button>
-<h3>Product List</h3>
-<ul id="list"></ul>
-</section>
-</main>
 
+<section>
+<h2>Product Management</h2>
+<input id="productName" placeholder="Product name">
+<input id="productPrice" type="number" min="0.01" step="0.01" placeholder="Price in SAR">
+<button onclick="addProduct()">Add Product</button>
+<ul id="productList"></ul>
+</section>
+
+<section>
+<h2>Create New Order</h2>
+<input id="customerName" placeholder="Customer full name">
+<input id="customerPhone" type="tel" placeholder="Customer phone number">
+
+<label>Choose product</label>
+<select id="orderProduct">
+<option value="">Select product</option>
+</select>
+
+<input id="quantity" type="number" min="1" step="1" value="1" placeholder="Quantity">
+
+<p><b>Payment method: Online Payment</b></p>
+<p class="small">Actual payment gateway is not connected yet.</p>
+
+<button onclick="addOrder()">Create Order</button>
+</section>
+
+<section>
+<h2>Orders Management</h2>
+<ul id="orderList"></ul>
+</section>
+
+</main>
 
 <script>
 let products = JSON.parse(
-  localStorage.getItem("shoppilot_products") || "[]"
+localStorage.getItem("shoppilot_products") || "[]"
 );
 
-function saveProducts() {
-  localStorage.setItem(
-    "shoppilot_products",
-    JSON.stringify(products)
-  );
+let orders = JSON.parse(
+localStorage.getItem("shoppilot_orders") || "[]"
+);
+
+function saveProducts(){
+localStorage.setItem("shoppilot_products",JSON.stringify(products));
 }
 
-function displayProducts() {
-  const list = document.getElementById("list");
-  list.innerHTML = "";
-
-  products.forEach(function(product, index) {
-    const li = document.createElement("li");
-
-    const info = document.createElement("span");
-    info.textContent =
-      product.name + " — " + product.price + " SAR ";
-
-    const edit = document.createElement("button");
-    edit.textContent = "Edit";
-    edit.onclick = function() {
-      editProduct(index);
-    };
-
-    const remove = document.createElement("button");
-    remove.textContent = "Delete";
-    remove.style.background = "#d93025";
-    remove.style.marginLeft = "6px";
-    remove.onclick = function() {
-      deleteProduct(index);
-    };
-
-    li.appendChild(info);
-    li.appendChild(edit);
-    li.appendChild(remove);
-    list.appendChild(li);
-  });
-
-  document.getElementById("products").textContent =
-    products.length;
+function saveOrders(){
+localStorage.setItem("shoppilot_orders",JSON.stringify(orders));
 }
 
-function addProduct() {
-  const name = document.getElementById("name").value.trim();
-  const price = Number(document.getElementById("price").value);
+function addProduct(){
+const name=document.getElementById("productName").value.trim();
+const price=Number(document.getElementById("productPrice").value);
 
-  if (!name || !Number.isFinite(price) || price <= 0) {
-    alert("Enter valid product details");
-    return;
-  }
-
-  products.push({name, price});
-  saveProducts();
-  displayProducts();
-
-  document.getElementById("name").value = "";
-  document.getElementById("price").value = "";
-
-  alert("Product added!");
+if(!name || !Number.isFinite(price) || price<=0){
+alert("Enter valid product details");
+return;
 }
 
-function editProduct(index) {
-  const newName = prompt(
-    "Enter new product name:",
-    products[index].name
-  );
+products.push({name,price});
+saveProducts();
+displayAll();
 
-  if (newName === null) return;
-
-  const name = newName.trim();
-  if (!name) {
-    alert("Product name cannot be empty");
-    return;
-  }
-
-  const newPrice = prompt(
-    "Enter new price in SAR:",
-    products[index].price
-  );
-
-  if (newPrice === null) return;
-
-  const price = Number(newPrice);
-
-  if (!Number.isFinite(price) || price <= 0) {
-    alert("Enter a valid price");
-    return;
-  }
-
-  products[index] = {name, price};
-  saveProducts();
-  displayProducts();
+document.getElementById("productName").value="";
+document.getElementById("productPrice").value="";
 }
 
-function deleteProduct(index) {
-  if (!confirm("Delete this product?")) return;
+function editProduct(index){
+const name=prompt("New product name:",products[index].name);
+if(name===null)return;
 
-  products.splice(index, 1);
-  saveProducts();
-  displayProducts();
+if(!name.trim()){
+alert("Product name is required");
+return;
 }
 
-displayProducts();
+const priceInput=prompt("New price in SAR:",products[index].price);
+if(priceInput===null)return;
+
+const price=Number(priceInput);
+if(!Number.isFinite(price)||price<=0){
+alert("Invalid price");
+return;
+}
+
+products[index]={name:name.trim(),price};
+saveProducts();
+displayAll();
+}
+
+function deleteProduct(index){
+if(!confirm("Delete this product?"))return;
+products.splice(index,1);
+saveProducts();
+displayAll();
+}
+
+function addOrder(){
+const name=document.getElementById("customerName").value.trim();
+const phone=document.getElementById("customerPhone").value.trim();
+const productIndex=document.getElementById("orderProduct").value;
+const quantity=Number(document.getElementById("quantity").value);
+
+if(!name||!phone||productIndex===""){
+alert("Complete all customer and product details");
+return;
+}
+
+if(!Number.isSafeInteger(quantity)||quantity<1){
+alert("Enter a valid quantity");
+return;
+}
+
+const product=products[Number(productIndex)];
+const total=product.price*quantity;
+
+if(!Number.isFinite(total)||!Number.isSafeInteger(total*100)){
+alert("Order amount is invalid");
+return;
+}
+
+orders.push({
+id:"SP-"+Date.now(),
+customer:name,
+phone:phone,
+product:product.name,
+price:product.price,
+quantity:quantity,
+total:total,
+paymentMethod:"Online Payment",
+paymentStatus:"Pending",
+status:"Pending"
+});
+
+saveOrders();
+displayAll();
+
+document.getElementById("customerName").value="";
+document.getElementById("customerPhone").value="";
+document.getElementById("orderProduct").value="";
+document.getElementById("quantity").value=1;
+
+alert("Order created successfully!");
+}
+
+function updatePayment(index){
+const current=orders[index].paymentStatus;
+const next=current==="Pending"?"Paid":"Pending";
+
+if(!confirm("Change payment status to "+next+"?"))return;
+
+orders[index].paymentStatus=next;
+saveOrders();
+displayAll();
+}
+
+function updateOrder(index){
+const options=["Pending","Processing","Delivered","Cancelled"];
+const current=orders[index].status;
+const next=prompt("Enter order status: Pending, Processing, Delivered or Cancelled",current);
+
+if(next===null)return;
+
+if(!options.includes(next)){
+alert("Invalid order status");
+return;
+}
+
+orders[index].status=next;
+saveOrders();
+displayAll();
+}
+
+function deleteOrder(index){
+if(!confirm("Delete this order?"))return;
+orders.splice(index,1);
+saveOrders();
+displayAll();
+}
+
+function displayAll(){
+
+const productList=document.getElementById("productList");
+const orderProduct=document.getElementById("orderProduct");
+
+productList.innerHTML="";
+orderProduct.innerHTML='<option value="">Select product</option>';
+
+products.forEach((p,i)=>{
+const li=document.createElement("li");
+li.textContent=p.name+" — "+p.price+" SAR ";
+
+const edit=document.createElement("button");
+edit.textContent="Edit";
+edit.onclick=()=>editProduct(i);
+
+const del=document.createElement("button");
+del.textContent="Delete";
+del.className="delete";
+del.onclick=()=>deleteProduct(i);
+
+li.append(edit,del);
+productList.appendChild(li);
+
+const option=document.createElement("option");
+option.value=i;
+option.textContent=p.name+" — "+p.price+" SAR";
+orderProduct.appendChild(option);
+});
+
+const orderList=document.getElementById("orderList");
+orderList.innerHTML="";
+
+orders.forEach((o,i)=>{
+const li=document.createElement("li");
+
+const details=document.createElement("div");
+details.textContent=
+"Order: "+o.id+
+" | Customer: "+o.customer+
+" | Phone: "+o.phone+
+" | Product: "+o.product+
+" | Qty: "+o.quantity+
+" | Total: "+o.total.toFixed(2)+" SAR"+
+" | Payment: "+o.paymentMethod+
+" | Payment Status: "+o.paymentStatus+
+" | Order Status: "+o.status;
+
+const payment=document.createElement("button");
+payment.textContent="Toggle Payment Status";
+payment.onclick=()=>updatePayment(i);
+
+const status=document.createElement("button");
+status.textContent="Update Order";
+status.className="secondary";
+status.onclick=()=>updateOrder(i);
+
+const del=document.createElement("button");
+del.textContent="Delete Order";
+del.className="delete";
+del.onclick=()=>deleteOrder(i);
+
+li.append(details,payment,status,del);
+orderList.appendChild(li);
+});
+
+document.getElementById("productsCount").textContent=products.length;
+document.getElementById("ordersCount").textContent=orders.length;
+
+const paid=orders.filter(o=>o.paymentStatus==="Paid");
+document.getElementById("paidCount").textContent=paid.length;
+
+const revenue=paid.reduce((sum,o)=>sum+o.total,0);
+document.getElementById("revenue").textContent=revenue.toFixed(2)+" SAR";
+}
+
+displayAll();
 </script>
 </body>
 </html>
